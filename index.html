@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>для тебя</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0d0609;
+      color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 12px 18px;
+    }
+    h1 {
+      font-size: 22px;
+      font-weight: 500;
+      letter-spacing: 1px;
+      color: #f8e9ec;
+      text-shadow: 0 0 12px rgba(255, 50, 90, 0.55);
+      margin-top: 6px;
+      min-height: 28px;
+    }
+    canvas {
+      width: 100%;
+      max-width: 420px;
+      flex: 1;
+      display: block;
+    }
+    .code-window {
+      width: 100%;
+      max-width: 420px;
+      background: rgba(20, 18, 24, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+    }
+    .code-header {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      background: rgba(255,255,255,0.04);
+      font-size: 12px;
+      color: #a8a8b3;
+    }
+    .dot { width: 10px; height: 10px; border-radius: 50%; }
+    .red { background: #ff5f56; }
+    .yellow { background: #ffbd2e; }
+    .green { background: #27c93f; }
+    .title { margin-left: 6px; }
+    pre {
+      padding: 10px 12px;
+      font-size: 11px;
+      line-height: 1.45;
+      color: #d6deeb;
+      overflow: hidden;
+      white-space: pre-wrap;
+    }
+    .kw { color: #c792ea; }
+    .fn { color: #82aaff; }
+    .num { color: #f78c6c; }
+  </style>
+</head>
+<body>
+  <h1 id="heading"></h1>
+  <canvas id="c"></canvas>
+
+  <div class="code-window">
+    <div class="code-header">
+      <span class="dot red"></span>
+      <span class="dot yellow"></span>
+      <span class="dot green"></span>
+      <span class="title">bloom.py — main()</span>
+    </div>
+    <pre><span class="kw">LAYERS</span> = [(<span class="num">3</span>, <span class="num">.30</span>), (<span class="num">4</span>, <span class="num">.42</span>), (<span class="num">5</span>, <span class="num">.55</span>), (<span class="num">5</span>, <span class="num">.67</span>), (<span class="num">6</span>, <span class="num">.80</span>)]
+
+<span class="kw">def</span> <span class="fn">petal</span>(layer, i, u, v, bloom):
+  k, length = LAYERS[layer]
+  phi = <span class="num">2</span> * math.pi * i / k + layer * <span class="num">0.07</span>
+  tilt = mix(<span class="num">0.06</span>, <span class="num">0.30</span> + layer * <span class="num">0.21</span>, ease(bloom))
+  width = length * math.sin(math.pi * u) ** <span class="num">0.75</span></pre>
+  </div>
+
+  <script>
+    if (window.Telegram && Telegram.WebApp) {
+      Telegram.WebApp.ready();
+      Telegram.WebApp.expand();
+    }
+
+    const heading = document.getElementById('heading');
+    const titleText = 'для тебя:';
+    let ti = 0;
+    const typeInterval = setInterval(() => {
+      heading.textContent = titleText.slice(0, ++ti) + (ti < titleText.length ? '|' : '');
+      if (ti >= titleText.length) clearInterval(typeInterval);
+    }, 180);
+
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const phrase = 'для тебя';
+    const LAYERS = [
+      [3, 0.30],
+      [4, 0.42],
+      [5, 0.55],
+      [5, 0.67],
+      [6, 0.80]
+    ];
+
+    function resize() {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    const ease = t => {
+      t = Math.max(0, Math.min(1, t));
+      return t * t * (3 - 2 * t);
+    };
+
+    let start = performance.now();
+    function render(now) {
+      const w = canvas.getBoundingClientRect().width;
+      const h = canvas.getBoundingClientRect().height;
+      const t = (now - start) / 1000;
+      const bloom = ease((t - 0.3) / 4.2);
+
+      ctx.clearRect(0, 0, w, h);
+
+      // Лёгкое свечение в центре
+      const grad = ctx.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, Math.min(w, h) * 0.45);
+      grad.addColorStop(0, 'rgba(220, 35, 70, 0.28)');
+      grad.addColorStop(1, 'rgba(13, 6, 9, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      const scale = Math.min(w, h) * 0.43;
+      const cx = w / 2;
+      const cy = h / 2;
+
+      ctx.font = 'bold 9px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      let charIdx = 0;
+      for (let l = 0; l < LAYERS.length; l++) {
+        const [k, length] = LAYERS[l];
+        for (let i = 0; i < k; i++) {
+          const phi = (2 * Math.PI * i) / k + l * 0.07 + t * 0.08 * (l % 2 === 0 ? 1 : -1);
+          const spread = 0.22 + (0.28 + l * 0.16) * bloom;
+          for (let nu = 1; nu <= 12; nu++) {
+            const u = nu / 12;
+            const r = u * length * scale * (0.45 + 0.65 * bloom);
+            const width = Math.sin(Math.PI * u) ** 0.75 * spread;
+            for (let nv = -4; nv <= 4; nv++) {
+              const v = nv / 4;
+              const angle = phi + v * width;
+              const x = cx + Math.cos(angle) * r;
+              const y = cy + Math.sin(angle) * r * 0.92;
+              const glow = 0.35 + 0.65 * (u * 0.7 + (l / LAYERS.length) * 0.3);
+              const rCol = Math.floor(170 + 85 * glow);
+              const gCol = Math.floor(20 + 45 * Math.pow(glow, 2));
+              const bCol = Math.floor(45 + 50 * Math.pow(glow, 2));
+              ctx.fillStyle = `rgba(${rCol}, ${gCol}, ${bCol}, ${0.25 + 0.75 * bloom})`;
+              ctx.fillText(phrase[charIdx % phrase.length], x, y);
+              charIdx++;
+            }
+          }
+        }
+      }
+      requestAnimationFrame(render);
+    }
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>
