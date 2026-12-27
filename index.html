@@ -8,43 +8,39 @@
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background: radial-gradient(circle at 50% 35%, #240914 0%, #0d0508 65%, #050204 100%);
+      background: radial-gradient(circle at 50% 32%, #290712 0%, #0b0407 65%, #040203 100%);
       color: #fff;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace;
-      min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
-      align-items: center;
       justify-content: center;
       overflow: hidden;
     }
     .app {
       width: 100%;
-      max-width: 420px;
-      height: 100vh;
-      max-height: 820px;
+      max-width: 440px;
+      height: 100dvh;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
-      padding: 18px 14px 16px;
+      padding: 14px 14px 16px;
+      gap: 10px;
     }
     h1 {
       font-size: 24px;
-      font-weight: 500;
-      letter-spacing: 1.5px;
-      color: #ffeef2;
-      text-shadow: 0 0 14px rgba(255, 60, 100, 0.7), 0 0 30px rgba(220, 20, 60, 0.4);
-      min-height: 32px;
-      margin-top: 4px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      color: #fff1f4;
+      text-shadow: 0 0 16px rgba(255, 55, 95, 0.75);
+      min-height: 30px;
+      flex-shrink: 0;
     }
     .stage {
       width: 100%;
       flex: 1;
-      min-height: 280px;
+      min-height: 240px;
       position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
     }
     canvas {
       width: 100%;
@@ -53,205 +49,21 @@
     }
     .code-window {
       width: 100%;
-      background: rgba(18, 16, 22, 0.92);
-      border: 1px solid rgba(255, 110, 140, 0.16);
+      flex-shrink: 0;
+      background: rgba(18, 16, 22, 0.94);
+      border: 1px solid rgba(255, 110, 140, 0.18);
       border-radius: 14px;
       overflow: hidden;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75);
-      backdrop-filter: blur(8px);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.75);
     }
     .code-header {
       display: flex;
       align-items: center;
       gap: 6px;
-      padding: 9px 12px;
+      padding: 8px 12px;
       background: rgba(255, 255, 255, 0.04);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
       font-size: 12px;
       color: #b4b4c2;
     }
-    .dot { width: 10px; height: 10px; border-radius: 50%; }
-    .red { background: #ff5f56; }
-    .yellow { background: #ffbd2e; }
-    .green { background: #27c93f; }
-    .title { margin-left: 6px; font-family: monospace; }
-    pre {
-      padding: 10px 12px 12px;
-      font-size: 11px;
-      line-height: 1.48;
-      color: #d6deeb;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      overflow-x: auto;
-      white-space: pre;
-    }
-    .kw { color: #c792ea; }
-    .fn { color: #82aaff; }
-    .num { color: #f78c6c; }
-    .cm { color: #637777; }
-  </style>
-</head>
-<body>
-  <div class="app">
-    <h1 id="heading"></h1>
-    <div class="stage">
-      <canvas id="c"></canvas>
-    </div>
-    <div class="code-window">
-      <div class="code-header">
-        <span class="dot red"></span>
-        <span class="dot yellow"></span>
-        <span class="dot green"></span>
-        <span class="title">bloom.py — main()</span>
-      </div>
-      <pre><span class="kw">LAYERS</span> = [(<span class="num">3</span>, <span class="num">.30</span>), (<span class="num">4</span>, <span class="num">.42</span>), (<span class="num">5</span>, <span class="num">.55</span>), (<span class="num">5</span>, <span class="num">.67</span>), (<span class="num">6</span>, <span class="num">.80</span>)]
-
-<span class="kw">def</span> <span class="fn">petal</span>(layer, i, u, v, bloom):
-  k, length = LAYERS[layer]
-  phi = <span class="num">2</span> * math.pi * i / k + layer * <span class="num">0.07</span>
-  tilt = mix(<span class="num">0.06</span>, <span class="num">0.30</span> + layer * <span class="num">0.21</span>, ease(bloom))
-  width = length * math.sin(math.pi * u) ** <span class="num">0.75</span>
-  <span class="kw">return</span> rotate(phi, along(u * length, tilt), v * width)</pre>
-    </div>
-  </div>
-
-  <script>
-    if (window.Telegram && Telegram.WebApp) {
-      Telegram.WebApp.ready();
-      Telegram.WebApp.expand();
-    }
-
-    // Печатающийся заголовок
-    const heading = document.getElementById('heading');
-    const titleText = 'для тебя:';
-    let ti = 0;
-    const typeInterval = setInterval(() => {
-      heading.textContent = titleText.slice(0, ++ti) + (ti < titleText.length ? '|' : '');
-      if (ti >= titleText.length) clearInterval(typeInterval);
-    }, 170);
-
-    const canvas = document.getElementById('c');
-    const ctx = canvas.getContext('2d');
-    const PHRASE = 'длятебя';
-
-    // Парящие искорки на фоне
-    const sparks = Array.from({ length: 28 }, () => ({
-      x: Math.random(),
-      y: Math.random(),
-      r: 0.8 + Math.random() * 1.8,
-      speed: 0.015 + Math.random() * 0.03,
-      phase: Math.random() * Math.PI * 2
-    }));
-
-    function resize() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const rect = canvas.getBoundingClientRect();
-      canvas.width = rect.width * dpr;
-      canvas.height = rect.height * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-    window.addEventListener('resize', resize);
-    resize();
-
-    const ease = t => {
-      t = Math.max(0, Math.min(1, t));
-      return t * t * (3 - 2 * t);
-    };
-
-    const start = performance.now();
-
-    function drawRose(now) {
-      const rect = canvas.getBoundingClientRect();
-      const w = rect.width;
-      const h = rect.height;
-      const t = (now - start) / 1000;
-      const bloom = ease((t - 0.2) / 4.2);
-
-      ctx.clearRect(0, 0, w, h);
-
-      const cx = w / 2;
-      const cy = h / 2;
-      const maxR = Math.min(w, h) * 0.43;
-
-      // Фоновые искры
-      for (const s of sparks) {
-        const py = (s.y - t * s.speed) % 1;
-        const y = (py < 0 ? py + 1 : py) * h;
-        const x = s.x * w + Math.sin(t * 1.2 + s.phase) * 8;
-        const a = (0.25 + 0.55 * Math.abs(Math.sin(t * 1.6 + s.phase))) * bloom;
-        ctx.fillStyle = `rgba(255, 95, 130, ${a})`;
-        ctx.beginPath();
-        ctx.arc(x, y, s.r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // Мягкое ядро свечения
-      const glow = ctx.createRadialGradient(cx, cy, 4, cx, cy, maxR * 1.05);
-      glow.addColorStop(0, `rgba(255, 50, 90, ${0.32 * bloom})`);
-      glow.addColorStop(0.5, `rgba(180, 15, 50, ${0.14 * bloom})`);
-      glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, w, h);
-
-      // Спиральная 3D-роза (филлотаксис с формой лепестков)
-      const goldenAngle = 2.399963229728653; // ~137.5°
-      const totalPetals = 140;
-      const rot = t * 0.12;
-
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-
-      for (let i = 0; i < totalPetals; i++) {
-        const progress = i / totalPetals; // 0 = центр, 1 = внешний край
-        if (progress > bloom + 0.05) continue;
-
-        const petalAppear = ease((bloom - progress * 0.85) / 0.2);
-        if (petalAppear <= 0.02) continue;
-
-        const angle = i * goldenAngle + rot;
-        // Формируем волну лепестков (5 основных долей на каждом витке)
-        const wave = 0.84 + 0.16 * Math.sin(angle * 5 + progress * 8);
-        const radius = Math.pow(progress, 0.72) * maxR * wave * (0.65 + 0.35 * petalAppear);
-
-        const x = cx + Math.cos(angle) * radius;
-        const y = cy + Math.sin(angle) * radius * 0.90;
-
-        // Освещение и объём: центр темнее, края лепестков ярче и светлее
-        const ridge = Math.pow(0.5 + 0.5 * Math.sin(progress * Math.PI * 10 - angle * 1.5), 2);
-        const light = 0.22 + 0.55 * progress + 0.23 * ridge;
-
-        const rCol = Math.min(255, Math.floor(125 + 130 * light));
-        const gCol = Math.min(220, Math.floor(12 + 85 * Math.pow(light, 2.2)));
-        const bCol = Math.min(230, Math.floor(32 + 95 * Math.pow(light, 2.0)));
-
-        const fontSize = Math.round(7.5 + progress * 3.5);
-        ctx.font = `600 ${fontSize}px monospace`;
-        ctx.fillStyle = `rgba(${rCol}, ${gCol}, ${bCol}, ${petalAppear * (0.55 + 0.45 * light)})`;
-
-        // Поворачиваем слово по касательной к спирали
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(angle + Math.PI / 2);
-        const ch = PHRASE[i % PHRASE.length];
-        ctx.fillText(ch, 0, 0);
-        // Дополнительные символы по бокам для объёма внешнего лепестка
-        if (progress > 0.18) {
-          const spread = 6 + progress * 5;
-          ctx.fillStyle = `rgba(${rCol}, ${gCol}, ${bCol}, ${petalAppear * 0.55})`;
-          ctx.fillText(PHRASE[(i + 1) % PHRASE.length], -spread, 0);
-          ctx.fillText(PHRASE[(i + 2) % PHRASE.length], spread, 0);
-        }
-        ctx.restore();
-      }
-
-      // Светящаяся серединка
-      ctx.fillStyle = `rgba(255, 220, 230, ${0.7 * ease(bloom * 1.4)})`;
-      ctx.font = 'bold 9px monospace';
-      ctx.fillText('для тебя', cx, cy);
-
-      requestAnimationFrame(drawRose);
-    }
-
-    requestAnimationFrame(drawRose);
-  </script>
-</body>
-</html>
+    .dot
