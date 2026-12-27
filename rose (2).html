@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>для тебя 🌸</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#1d060c}
+  canvas{display:block;width:100%;height:100%}
+  h1{position:fixed;top:7%;left:0;right:0;margin:0;text-align:center;color:#d9b9bd;font:400 20px ui-monospace,Menlo,monospace}
+</style>
+</head>
+<body>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<canvas id="c"></canvas>
+<h1 id="title"></h1>
+<script>
+const TEXT = 'для тебя:';               // надпись сверху
+// слои: [число лепестков, длина, наклон в раскрытом виде]
+const LAYERS = [[3,.34,.25],[4,.48,.45],[5,.62,.68],[5,.76,.92],[6,.90,1.15],[8,1.04,1.38]];
+const CHARS = ':-=+*oxa#%@';
+
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+const CW = 5, CH = 7;
+let W, H, cols, rows, zbuf, sbuf, start = null;
+
+function resize(){
+  const d = window.devicePixelRatio || 1;
+  W = innerWidth; H = innerHeight;
+  cv.width = W*d; cv.height = H*d; g.setTransform(d,0,0,d,0,0);
+  cols = Math.ceil(W/CW); rows = Math.ceil(H/CH);
+  zbuf = new Float32Array(cols*rows); sbuf = new Float32Array(cols*rows);
+}
+addEventListener('resize', resize); resize();
+
+const clamp = x => Math.max(0, Math.min(1, x));
+const ease = x => { x = clamp(x); return x*x*(3-2*x); };
+const mix = (a,b,t) => a+(b-a)*t;
+
+// точка на лепестке: u от основания к краю, v поперёк (-1..1)
+function petal(layer, i, u, v, bloom){
+  const [k, len, open] = LAYERS[layer];
+  const phi = 2*Math.PI*i/k + layer*0.9;
+  const tilt = mix(0.06, open, bloom);
+  const a = tilt + (layer < 2 ? -0.5 : 0.45*bloom) * u*u;
+  const shape = Math.pow(Math.sin(Math.PI*(0.04 + 0.78*u)), 0.6);
+  const th = phi + v * shape * Math.PI/k * 1.35;
+  const r = 0.03 + len*u*Math.sin(a) * (1 - 0.12*v*v*u);
+  const z = len*u*Math.cos(a)*0.8 + 0.07*v*v - layer*0.04;
+  return [r*Math.cos(th), r*Math.sin(th), z];
+}
+
+function renderRose(t){
+  const bloom = ease(t/6);
+  const spin = t*0.12, cs = Math.cos(spin), sn = Math.sin(spin);
+  const ct = Math.cos(0.3), st = Math.sin(0.3);
+  const scale = Math.min(W, H*0.8) * 0.46 * mix(0.65, 1, bloom);
+  const view = p => {
+    const x = p[0]*cs - p[1]*sn, y = p[0]*sn + p[1]*cs;
+    return [x, y*ct - p[2]*st, y*st + p[2]*ct];
+  };
+  zbuf.fill(-1e9); sbuf.fill(-1);
+  const NU = 44, NV = 44, e = 0.02;
+  LAYERS.forEach(([k], layer) => {
+    for (let i = 0; i < k; i++)
+      for (let iu = 0; iu <= NU; iu++){
+        const u = iu/NU;
+        for (let iv = 0; iv <= NV; iv++){
+          const v = iv/NV*2 - 1;
+          const p = view(petal(layer,i,u,v,bloom));
+          const cx = Math.floor((W/2 + p[0]*scale)/CW);
+          const cy = Math.floor((H*0.48 + p[1]*scale)/CH);
+          if (cx < 0 || cy < 0 || cx >= cols || cy >= rows) continue;
+          const n = cy*cols + cx;
+          if (p[2] <= zbuf[n]) continue;
+          // нормаль для освещения
+          const a = view(petal(layer,i,u+e,v,bloom)), b = view(petal(layer,i,u,v+e,bloom));
+          const ax=a[0]-p[0], ay=a[1]-p[1], az=a[2]-p[2];
+          const bx=b[0]-p[0], by=b[1]-p[1], bz=b[2]-p[2];
+          let nx=ay*bz-az*by, ny=az*bx-ax*bz, nz=ax*by-ay*bx;
+          const L = Math.hypot(nx,ny,nz) || 1, f = (nz < 0 ? -1 : 1)/L;
+          const diff = Math.max(0, (nx*-0.45 + ny*-0.7 + nz*0.55)*f);
+          const rim = (u > 0.91 || Math.abs(v) > 0.92) ? 0.3 : 0;
+          zbuf[n] = p[2];
+          sbuf[n] = clamp(0.08 + 0.55*diff*(0.4 + 0.6*u) + rim);
+        }
+      }
+  });
+  g.font = '8px ui-monospace,Menlo,monospace';
+  g.textBaseline = 'top';
+  for (let n = 0; n < sbuf.length; n++){
+    const s = sbuf[n];
+    if (s < 0) continue;
+    const x = (n % cols)*CW, y = Math.floor(n/cols)*CH;
+    g.fillStyle = `rgb(${45+170*s|0},${4+70*s*s|0},${14+80*s*s|0})`;
+    g.fillRect(x, y, CW, CH);
+    g.fillStyle = `rgb(${90+165*s|0},${25+185*s*s|0},${40+170*s*s|0})`;
+    g.fillText(CHARS[Math.min(CHARS.length-1, s*CHARS.length|0)], x, y);
+  }
+  g.fillStyle = `rgba(240,190,80,${bloom})`;
+  g.font = 'bold 16px monospace';
+  g.fillText('+', W/2-5, H*0.48-9);
+}
+
+const falling = Array.from({length:14}, () => ({x:Math.random(), y:Math.random(), s:2+Math.random()*4, p:Math.random()*6}));
+
+function frame(now){
+  const t = start === null ? 0 : (now - start)/1000;
+  const bg = g.createRadialGradient(W/2,H*.48,0,W/2,H*.48,Math.max(W,H)*.65);
+  bg.addColorStop(0,'#5a1322'); bg.addColorStop(1,'#1d060c');
+  g.fillStyle = bg; g.fillRect(0,0,W,H);
+  for (const f of falling){
+    const y = ((f.y + now*0.000012*f.s) % 1)*H;
+    const x = f.x*W + Math.sin(now/1100 + f.p)*25;
+    g.fillStyle = 'rgba(200,70,95,.55)';
+    g.beginPath(); g.ellipse(x,y,f.s,f.s*.6,now/900+f.p,0,7); g.fill();
+  }
+  if (start !== null){
+    renderRose(t);
+    const typed = TEXT.slice(0, Math.floor(Math.max(0, t-0.5)*6));
+    document.getElementById('title').textContent = typed + (now % 1000 < 500 ? '|' : '\u00a0');
+  }
+  requestAnimationFrame(frame);
+}
+start = performance.now();
+if (window.Telegram) { Telegram.WebApp.ready(); Telegram.WebApp.expand(); }
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
